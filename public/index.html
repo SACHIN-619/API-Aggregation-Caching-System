@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NEXUS — API Gateway System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-dot" id="cursorDot"></div>
+  <canvas id="bgCanvas"></canvas>
+  <div class="scanlines"></div>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-bracket">[</span><span class="logo-text">NEXUS</span><span class="logo-bracket">]</span>
+        <span class="logo-tag">API GATEWAY</span>
+      </div>
+      <div class="header-right">
+        <div class="status-pill"><span class="status-dot" id="statusDot"></span><span id="statusLabel">CONNECTING</span></div>
+        <div class="user-pill" id="userPill" style="display:none">
+          <span id="userNameDisplay"></span>
+          <span class="role-badge" id="userRoleBadge"></span>
+          <button class="btn-link" onclick="logout()">LOGOUT</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- AUTH MODAL -->
+  <div class="modal-overlay" id="authOverlay">
+    <div class="modal">
+      <div class="modal-logo">[NEXUS]</div>
+      <div class="modal-tagline">Build your data pipeline</div>
+      <div class="tab-row">
+        <button class="tab-btn active" id="tabLogin"  onclick="switchTab('login')">LOGIN</button>
+        <button class="tab-btn"        id="tabSignup" onclick="switchTab('signup')">SIGNUP</button>
+      </div>
+      <div id="loginForm">
+        <div class="form-group"><label class="form-label">EMAIL</label>
+          <input id="loginEmail" class="field" type="email" placeholder="you@example.com" autocomplete="off"/></div>
+        <div class="form-group"><label class="form-label">PASSWORD</label>
+          <input id="loginPassword" class="field" type="password" placeholder="password"/></div>
+        <div class="auth-error" id="loginError"></div>
+        <button class="btn btn-primary btn-full" onclick="doLogin()"><span class="btn-shimmer"></span>ACCESS SYSTEM</button>
+        <div class="auth-hint">Demo admin: admin@nexus.dev / Admin@1234</div>
+      </div>
+      <div id="signupForm" style="display:none">
+        <div class="form-group"><label class="form-label">NAME</label>
+          <input id="signupName" class="field" type="text" placeholder="Your Name"/></div>
+        <div class="form-group"><label class="form-label">EMAIL</label>
+          <input id="signupEmail" class="field" type="email" placeholder="you@example.com"/></div>
+        <div class="form-group"><label class="form-label">PASSWORD</label>
+          <input id="signupPassword" class="field" type="password" placeholder="Min 6 characters"/></div>
+        <div class="auth-error" id="signupError"></div>
+        <button class="btn btn-primary btn-full" onclick="doSignup()"><span class="btn-shimmer"></span>CREATE ACCOUNT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <main class="main" id="mainApp" style="display:none">
+
+    <div class="app-tabs">
+      <button class="app-tab active" id="tabGateway" onclick="showSection('gateway')">GATEWAY</button>
+      <button class="app-tab"        id="tabApiKey"  onclick="showSection('apikey')">API KEY</button>
+      <button class="app-tab"        id="tabMyLogs"  onclick="showSection('mylogs')">MY LOGS</button>
+      <button class="app-tab"        id="tabDocs"    onclick="showSection('docs')">DOCS</button>
+      <button class="app-tab admin-only" id="tabAdmin" onclick="showSection('admin')" style="display:none">ADMIN</button>
+    </div>
+
+    <!-- GATEWAY -->
+    <div class="section" id="sectionGateway">
+
+      <!-- Pipeline flow indicator -->
+      <div class="pipeline-banner">
+        <div class="pipeline-step ps-active" id="ps1"><span class="ps-num">01</span><span class="ps-lbl">SELECT</span></div>
+        <div class="pipeline-arrow" id="pa1">&#8594;</div>
+        <div class="pipeline-step" id="ps2"><span class="ps-num">02</span><span class="ps-lbl">CONFIGURE</span></div>
+        <div class="pipeline-arrow" id="pa2">&#8594;</div>
+        <div class="pipeline-step" id="ps3"><span class="ps-num">03</span><span class="ps-lbl">EXECUTE</span></div>
+        <div class="pipeline-arrow" id="pa3">&#8594;</div>
+        <div class="pipeline-step" id="ps4"><span class="ps-num">04</span><span class="ps-lbl">RESPONSE</span></div>
+      </div>
+
+      <!-- Step 1: Select use case -->
+      <div class="step-panel" id="stepSelect">
+        <div class="step-title">SELECT USE CASE</div>
+        <div class="step-hint">Choose what kind of data you need. The gateway decides which APIs to call — you never touch them directly.</div>
+        <div class="usecase-tree">
+
+          <div class="tree-item" id="uc-general" onclick="selectUsecase('general')">
+            <div class="tree-icon-wrap"><span class="tree-icon">&#127758;</span></div>
+            <div class="tree-body">
+              <div class="tree-label">General Info</div>
+              <div class="tree-desc">Weather conditions + top news headlines for any city and country</div>
+              <div class="tree-modules">
+                <span class="mod-tag mt-weather">weather</span>
+                <span class="mod-tag mt-news">news</span>
+              </div>
+            </div>
+            <div class="tree-check" id="check-general">&#10003;</div>
+          </div>
+
+          <div class="tree-item" id="uc-finance" onclick="selectUsecase('finance')">
+            <div class="tree-icon-wrap"><span class="tree-icon">&#128200;</span></div>
+            <div class="tree-body">
+              <div class="tree-label">Finance</div>
+              <div class="tree-desc">Live cryptocurrency prices from CoinGecko + stock market quotes via Alpha Vantage</div>
+              <div class="tree-modules">
+                <span class="mod-tag mt-crypto">crypto</span>
+                <span class="mod-tag mt-stocks">stocks</span>
+              </div>
+            </div>
+            <div class="tree-check" id="check-finance">&#10003;</div>
+          </div>
+
+          <div class="tree-item" id="uc-developer" onclick="selectUsecase('developer')">
+            <div class="tree-icon-wrap"><span class="tree-icon">&#128187;</span></div>
+            <div class="tree-body">
+              <div class="tree-label">Developer</div>
+              <div class="tree-desc">Full data pipeline — weather, news, and crypto combined in one call</div>
+              <div class="tree-modules">
+                <span class="mod-tag mt-weather">weather</span>
+                <span class="mod-tag mt-news">news</span>
+                <span class="mod-tag mt-crypto">crypto</span>
+              </div>
+            </div>
+            <div class="tree-check" id="check-developer">&#10003;</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Step 2: Configure -->
+      <div class="step-panel" id="stepConfigure" style="display:none">
+        <div class="step-header">
+          <div class="step-title">CONFIGURE <span class="step-uc-badge" id="stepUcBadge"></span></div>
+          <div class="step-hint">Only the parameters relevant to your use case are shown.</div>
+        </div>
+        <div class="config-grid" id="configGrid"></div>
+        <div class="step-actions">
+          <button class="btn btn-secondary" onclick="goToStep(1)">&#8592; BACK</button>
+          <button class="btn btn-primary" onclick="generatePreview()"><span class="btn-shimmer"></span>PREVIEW REQUEST</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Preview + Execute -->
+      <div class="step-panel" id="stepExecute" style="display:none">
+        <div class="step-title">API PREVIEW</div>
+        <div class="api-preview-box">
+          <span class="api-method">GET</span>
+          <span class="api-url" id="apiPreviewUrl">/api/v1/general</span>
+          <button class="btn btn-sm" onclick="copyApiUrl()">COPY</button>
+        </div>
+        <div class="header-preview">
+          <span class="hp-label">Authorization:</span>
+          <span class="hp-val">ApiKey <span id="keyPreviewInUrl">your-key</span></span>
+        </div>
+        <div class="step-actions">
+          <button class="btn btn-secondary" onclick="goToStep(2)">&#8592; BACK</button>
+          <button class="btn btn-primary" id="fetchBtn" onclick="executeRequest()">
+            <span class="btn-shimmer"></span><span id="btnText">EXECUTE</span>
+          </button>
+          <button class="btn btn-ghost" id="refreshBtn" onclick="refreshRequest()">&#8635; REFRESH</button>
+        </div>
+      </div>
+
+      <!-- Meta bar -->
+      <div class="meta-bar" id="metaBar" style="display:none">
+        <div class="meta-chip" id="metaUsecase">USECASE: -</div>
+        <div class="meta-chip" id="metaSource">SOURCE: -</div>
+        <div class="meta-chip" id="metaStatus">STATUS: -</div>
+        <div class="meta-chip" id="metaTime">TIME: -</div>
+        <div class="meta-chip" id="metaTTL">CACHE TTL: -</div>
+        <div class="meta-chip" id="metaReqId">REQ-ID: -</div>
+      </div>
+
+      <div class="error-banner" id="errorBanner" style="display:none"><span class="banner-icon">!</span><span id="errorMsg"></span></div>
+      <div class="warn-banner"  id="warnBanner"  style="display:none"><span class="banner-icon">~</span><span id="warnMsg"></span></div>
+
+      <div class="loader-wrap" id="loaderWrap" style="display:none">
+        <div class="rings"><div class="ring ring-1"></div><div class="ring ring-2"></div><div class="ring ring-3"></div></div>
+        <div class="loader-text" id="loaderText">PROCESSING...</div>
+      </div>
+
+      <div id="resultArea"></div>
+    </div>
+
+    <!-- API KEY -->
+    <div class="section" id="sectionApikey" style="display:none">
+      <div class="panel" style="padding:2rem">
+        <div class="panel-label">YOUR API KEY</div>
+        <p class="section-desc">Use <code>Authorization: ApiKey &lt;key&gt;</code> when calling <code>GET /api/v1/:usecase</code>.</p>
+        <div class="key-display">
+          <div class="key-row"><span class="key-prefix-label">KEY PREFIX:</span><span class="key-prefix" id="keyPrefix">-</span></div>
+          <div class="key-raw" id="keyRaw" style="display:none"></div>
+          <div class="key-hint" id="keyHint">No key yet. Click Generate to create one.</div>
+        </div>
+        <div class="key-warning" id="keyWarning" style="display:none">! Shown ONCE — copy it now, it cannot be retrieved again.</div>
+        <div class="key-actions">
+          <button class="btn btn-primary" onclick="generateKey()"><span class="btn-shimmer"></span>GENERATE NEW KEY</button>
+          <button class="btn btn-secondary" id="copyKeyBtn" onclick="copyKey()" style="display:none">COPY KEY</button>
+        </div>
+        <div class="usage-row"><span class="usage-label">TOTAL API CALLS:</span><span class="usage-val" id="apiCallCount">0</span></div>
+        <div class="usage-row"><span class="usage-label">LAST CALL:</span><span class="usage-val" id="lastApiCall">-</span></div>
+        <div class="code-example">
+          <div class="code-label">EXAMPLE REQUESTS:</div>
+          <pre class="code-block">curl "http://localhost:5000/api/v1/general?city=Delhi&country=in" \
+  -H "Authorization: ApiKey YOUR_KEY"
+
+curl "http://localhost:5000/api/v1/finance?coins=5" \
+  -H "Authorization: ApiKey YOUR_KEY"
+
+curl "http://localhost:5000/api/v1/developer?city=Tokyo&category=technology" \
+  -H "Authorization: ApiKey YOUR_KEY"</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- MY LOGS -->
+    <div class="section" id="sectionMylogs" style="display:none">
+      <div class="panel logs-panel">
+        <div class="panel-label" style="padding:1rem 1.5rem 0">MY REQUEST LOGS</div>
+        <div class="logs-body">
+          <div class="logs-toolbar">
+            <button class="btn btn-sm" onclick="loadMyLogs()">REFRESH</button>
+            <select class="field field-sm" id="myLogFilter" onchange="loadMyLogs()">
+              <option value="">ALL</option><option value="SUCCESS">SUCCESS</option>
+              <option value="PARTIAL">PARTIAL</option><option value="FAIL">FAIL</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="logs-table">
+              <thead><tr><th>TIMESTAMP</th><th>ENDPOINT</th><th>STATUS</th><th>SOURCE</th><th>CITY</th><th>CATEGORY</th><th>TIME (ms)</th></tr></thead>
+              <tbody id="myLogsTbody"><tr><td colspan="7" class="table-empty">No logs yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOCS -->
+    <div class="section" id="sectionDocs" style="display:none">
+      <div class="docs-wrap">
+        <div class="docs-hero">
+          <h1 class="docs-title">NEXUS API GATEWAY</h1>
+          <p class="docs-tagline">Build applications faster with a single unified API.</p>
+        </div>
+
+        <div class="docs-block">
+          <h2 class="docs-h2">What is this?</h2>
+          <p class="docs-p">NEXUS is an <strong>API Gateway</strong> implementing the <strong>Gateway Aggregation Pattern</strong>. Instead of calling separate APIs for weather, news, and finance data, you select a <em>use case</em> and the backend decides which services to call, combines the results, and returns a single structured response.</p>
+        </div>
+
+        <div class="docs-block">
+          <h2 class="docs-h2">Base URL</h2>
+          <code class="inline-code">http://localhost:5000/api/v1</code>
+        </div>
+
+        <div class="docs-block">
+          <h2 class="docs-h2">Authentication</h2>
+          <p class="docs-p">Generate an API key from the <strong>API KEY</strong> tab, then pass it in every request header:</p>
+          <pre class="code-block">Authorization: ApiKey your_api_key_here</pre>
+        </div>
+
+        <div class="docs-block">
+          <h2 class="docs-h2">Use Cases</h2>
+          <div id="docsEndpoints" class="docs-endpoint-list">
+            <div class="docs-ep"><div class="docs-ep-method">GET</div><div class="docs-ep-body"><div class="docs-ep-url">/api/v1/general</div><div class="docs-ep-desc">Weather + News — params: city, country, category, limit, page</div></div></div>
+            <div class="docs-ep"><div class="docs-ep-method">GET</div><div class="docs-ep-body"><div class="docs-ep-url">/api/v1/finance</div><div class="docs-ep-desc">Crypto + Stocks — params: coins, symbols</div></div></div>
+            <div class="docs-ep"><div class="docs-ep-method">GET</div><div class="docs-ep-body"><div class="docs-ep-url">/api/v1/developer</div><div class="docs-ep-desc">All modules — params: city, country, category, limit, coins</div></div></div>
+            <div class="docs-ep"><div class="docs-ep-method docs-ep-pub">GET</div><div class="docs-ep-body"><div class="docs-ep-url">/api/v1</div><div class="docs-ep-desc">List all use cases (public, no auth)</div></div></div>
+            <div class="docs-ep"><div class="docs-ep-method docs-ep-pub">GET</div><div class="docs-ep-body"><div class="docs-ep-url">/api/health</div><div class="docs-ep-desc">Server health, cache stats, memory usage (public)</div></div></div>
+          </div>
+        </div>
+
+        <div class="docs-block">
+          <h2 class="docs-h2">Query Parameters</h2>
+          <div class="table-wrap">
+            <table class="docs-table">
+              <thead><tr><th>PARAM</th><th>USE CASES</th><th>TYPE</th><th>DESCRIPTION</th></tr></thead>
+              <tbody>
+                <tr><td>city</td><td>general, developer</td><td>string</td><td>City name for weather (e.g. Delhi)</td></tr>
+                <tr><td>country</td><td>general, developer</td><td>2-letter ISO</td><td>Country for news (e.g. in, us, gb)</td></tr>
+                <tr><td>category</td><td>general, developer</td><td>string</td><td>technology | business | science | health | sports | entertainment</td></tr>
+                <tr><td>limit</td><td>general, developer</td><td>integer 1-10</td><td>Number of news articles per page</td></tr>
+                <tr><td>page</td><td>general, developer</td><td>integer &ge;1</td><td>Pagination page number</td></tr>
+                <tr><td>coins</td><td>finance, developer</td><td>integer 1-10</td><td>Number of top crypto coins to return</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="docs-block">
+          <h2 class="docs-h2">Standard Response Envelope</h2>
+          <p class="docs-p">Every response — success, partial, or error — follows the same shape:</p>
+          <pre class="code-block">{
+  "status":         "success | partial | fail | error",
+  "timestamp":      "2024-03-24T10:00:00.000Z",
+  "requestId":      "a1b2c3d4e5f6g7h8",
+  "usecase":        "general",
+  "source":         "api | cache",
+  "responseTimeMs": 387,
+  "data": {
+    "weather": { "city": "Delhi", "temperature": 32, ... },
+    "news":    { "articles": [...] }
+  },
+  "errors": [],
+  "meta": {
+    "params":     { "city": "Delhi", "country": "in" },
+    "definition": { "label": "General Info", "modules": ["weather","news"] }
+  }
+}</pre>
+        </div>
+
+        <div class="docs-block">
+          <h2 class="docs-h2">Partial Response</h2>
+          <p class="docs-p">If one module fails, the system still returns available data. You never get an empty response if at least one API works:</p>
+          <pre class="code-block">{
+  "status": "partial",
+  "data": {
+    "weather": { "city": "Delhi", "temperature": 32, ... },
+    "news":    { "fallback": true, "articles": [], "message": "..." }
+  },
+  "errors": [
+    { "module": "news", "reason": "NewsData API: Rate limit exceeded" }
+  ]
+}</pre>
+        </div>
+
+        <div class="docs-block">
+          <h2 class="docs-h2">HTTP Status Codes</h2>
+          <div class="docs-error-grid">
+            <div class="docs-error-card"><div class="docs-http-code c200">200</div><div class="docs-error-desc">Success or partial success</div></div>
+            <div class="docs-error-card"><div class="docs-http-code c400">400</div><div class="docs-error-desc">Invalid input parameters</div></div>
+            <div class="docs-error-card"><div class="docs-http-code c401">401</div><div class="docs-error-desc">Missing or invalid API key</div></div>
+            <div class="docs-error-card"><div class="docs-http-code c403">403</div><div class="docs-error-desc">Account disabled</div></div>
+            <div class="docs-error-card"><div class="docs-http-code c429">429</div><div class="docs-error-desc">Rate limit exceeded (60 req/min)</div></div>
+            <div class="docs-error-card"><div class="docs-http-code c503">503</div><div class="docs-error-desc">All upstream APIs failed</div></div>
+          </div>
+        </div>
+
+        <div class="docs-block">
+          <h2 class="docs-h2">Caching</h2>
+          <p class="docs-p">Identical requests are cached for 5 minutes. Cache hits are near-instant and include cache metadata:</p>
+          <pre class="code-block">"source": "cache",
+"meta": { "cache": { "ageMs": 12000, "ttlRemainingMs": 288000 } }</pre>
+        </div>
+
+        <div class="docs-block">
+          <h2 class="docs-h2">System Limitations</h2>
+          <div class="limitations-list">
+            <div class="lim-item"><span class="lim-icon">&#9888;</span> Availability depends on external APIs — uptime is not guaranteed</div>
+            <div class="lim-item"><span class="lim-icon">&#9203;</span> Cache delay means data may be up to 5 minutes old</div>
+            <div class="lim-item"><span class="lim-icon">&#128202;</span> Stock data requires a free Alpha Vantage key in .env — returns a helpful message without it</div>
+            <div class="lim-item"><span class="lim-icon">&#127758;</span> Not all city names or country codes return data (depends on source API coverage)</div>
+            <div class="lim-item"><span class="lim-icon">&#128100;</span> Rate limits apply: 60 requests/minute per IP</div>
+          </div>
+        </div>
+
+        <div class="docs-block">
+          <h2 class="docs-h2">Extensibility</h2>
+          <p class="docs-p">Adding a new data source takes 3 steps — no existing files need to change:</p>
+          <pre class="code-block">// 1. Create services/yourService.js
+export const fetchYourData = async (params) => { ... };
+
+// 2. Register in config/usecases.js
+developer: { modules: ["weather","news","crypto","yourService"] }
+
+// 3. Add to MODULE_REGISTRY in services/usecaseService.js
+yourService: { fn: (p) => fetchYourData(p), fallback: YOUR_FALLBACK }</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div class="section" id="sectionAdmin" style="display:none">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-val" id="statUsers">-</div><div class="stat-label">TOTAL USERS</div></div>
+        <div class="stat-card"><div class="stat-val" id="statActive">-</div><div class="stat-label">ACTIVE</div></div>
+        <div class="stat-card"><div class="stat-val" id="statLogs">-</div><div class="stat-label">TOTAL LOGS</div></div>
+        <div class="stat-card s-success"><div class="stat-val" id="statSuccess">-</div><div class="stat-label">SUCCESS</div></div>
+        <div class="stat-card s-partial"><div class="stat-val" id="statPartial">-</div><div class="stat-label">PARTIAL</div></div>
+        <div class="stat-card s-fail"><div class="stat-val" id="statFail">-</div><div class="stat-label">FAIL</div></div>
+      </div>
+      <div class="panel" style="margin-bottom:1.4rem">
+        <div class="panel-label" style="padding:1rem 1.5rem 0">USER MANAGEMENT</div>
+        <div class="logs-body">
+          <div class="logs-toolbar"><button class="btn btn-sm" onclick="loadUsers()">REFRESH</button></div>
+          <div class="table-wrap">
+            <table class="logs-table">
+              <thead><tr><th>NAME</th><th>EMAIL</th><th>ROLE</th><th>CALLS</th><th>STATUS</th><th>ACTION</th></tr></thead>
+              <tbody id="usersTbody"><tr><td colspan="6" class="table-empty">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="panel logs-panel">
+        <div class="panel-label" style="padding:1rem 1.5rem 0">ALL LOGS</div>
+        <div class="logs-body">
+          <div class="logs-toolbar">
+            <button class="btn btn-sm" onclick="loadAdminLogs()">REFRESH</button>
+            <select class="field field-sm" id="adminLogFilter" onchange="loadAdminLogs()">
+              <option value="">ALL</option><option value="SUCCESS">SUCCESS</option>
+              <option value="PARTIAL">PARTIAL</option><option value="FAIL">FAIL</option>
+            </select>
+            <button class="btn btn-sm btn-danger-sm" onclick="flushCacheAdmin()">FLUSH CACHE</button>
+          </div>
+          <div class="table-wrap">
+            <table class="logs-table">
+              <thead><tr><th>TIMESTAMP</th><th>USER</th><th>ENDPOINT</th><th>STATUS</th><th>SOURCE</th><th>TIME (ms)</th></tr></thead>
+              <tbody id="adminLogsTbody"><tr><td colspan="6" class="table-empty">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="footer" id="appFooter" style="display:none">
+    <span>NEXUS API GATEWAY</span><span class="sep">|</span>
+    <span>Gateway Aggregation Pattern</span><span class="sep">|</span>
+    <span id="clock"></span>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
