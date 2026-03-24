@@ -1,0 +1,9 @@
+# ============================================================
+# KrishiSahay — .gitignore
+# ============================================================
+
+# ── CRITICAL: API Keys & Secrets ────────────────────────────
+# NEVER commit these files — they contain real API keys
+.env
+.env.example
+
